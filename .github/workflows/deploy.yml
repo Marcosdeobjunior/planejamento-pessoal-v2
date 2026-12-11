@@ -1,0 +1,39 @@
+# Publica o site no Firebase Hosting (projeto sol-de-soter).
+# - push no main: publica no site oficial (sol-de-soter.web.app)
+# - pull request: publica uma prévia temporária e comenta o link no PR
+# Requer o Secret FIREBASE_SERVICE_ACCOUNT_SOL_DE_SOTER (JSON da conta de serviço).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SOL_DE_SOTER }}
+          projectId: sol-de-soter
+          channelId: ${{ github.event_name == 'pull_request' && '' || 'live' }}
+          expires: 7d
